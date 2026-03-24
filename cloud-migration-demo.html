@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudShift — .NET → Cloud Native Migration Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0d12;
+    --surface: #111520;
+    --surface2: #161c2a;
+    --border: #1e2840;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --subtle: #94a3b8;
+    --code-bg: #0d1117;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,13,18,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--text); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .nav-tab {
+    padding: 0.4rem 1rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--muted);
+    border: none;
+    background: transparent;
+    transition: all 0.2s;
+    font-family: 'DM Mono', monospace;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface); }
+  .nav-tab.active { color: var(--accent); background: rgba(0,212,255,0.08); }
+
+  .nav-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    border-radius: 20px;
+  }
+
+  /* MAIN */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 3rem 0 2rem;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.2);
+    background: rgba(0,212,255,0.05);
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.1;
+    letter-spacing: -1px;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    color: var(--subtle);
+    font-size: 1.05rem;
+    max-width: 580px;
+    margin: 0 auto 2rem;
+    line-height: 1.7;
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* CODEBASE BREAKDOWN */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    nav { padding: 0 1rem; }
+    .nav-tabs { gap: 0 }
+    .nav-tab { padding: 0.4rem 0.6rem; font-size: 0.72rem; }
+    main { padding: 1rem; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* LANG BARS */
+  .lang-bar-wrap { display: flex; flex-direction: column; gap: 0.75rem; }
+  .lang-item { display: flex; flex-direction: column; gap: 0.3rem; }
+  .lang-meta { display: flex; justify-content: space-between; font-size: 0.8rem; }
+  .lang-name { font-family: 'DM Mono', monospace; color: var(--text); }
+  .lang-pct { color: var(--muted); }
+  .lang-track { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .lang-fill {
+    height: 100%;
+    border-radius: 4px;
+    width: 0;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* MODULE LIST */
+  .module-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .module-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.7rem 1rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .module-name { font-family: 'DM Mono', monospace; color: var(--text); }
+  .module-tag {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+  }
+  .tag-reuse { background: rgba(16,185,129,0.1); color: var(--accent3); border: 1px solid rgba(16,185,129,0.2); }
+  .tag-refactor { background: rgba(245,158,11,0.1); color: var(--warn); border: 1px solid rgba(245,158,11,0.2); }
+  .tag-replace { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.2); }
+
+  /* ARCH DIAGRAM */
+  .arch-diagram {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--subtle);
+    line-height: 2;
+    overflow-x: auto;
+  }
+
+  .arch-layer {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0.5rem 0;
+    flex-wrap: wrap;
+  }
+
+  .arch-box {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .arch-client { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25); color: var(--accent); }
+  .arch-api { background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.25); color: #a78bfa; }
+  .arch-svc { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: var(--accent3); }
+  .arch-db { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.25); color: var(--warn); }
+  .arch-infra { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: var(--danger); }
+  .arch-arrow { color: var(--muted); font-size: 1rem; }
+  .arch-divider { border: none; border-top: 1px dashed var(--border); margin: 0.75rem 0; }
+  .arch-label { font-size: 0.7rem; color: var(--muted); min-width: 100px; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .code-header {
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .code-dots { display: flex; gap: 0.4rem; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+
+  .code-body {
+    padding: 1.25rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: #8b949e;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .c-kw { color: #ff7b72; }
+  .c-fn { color: #d2a8ff; }
+  .c-str { color: #a5d6ff; }
+  .c-comment { color: #8b949e; font-style: italic; }
+  .c-num { color: #79c0ff; }
+  .c-type { color: #ffa657; }
+  .c-ok { color: var(--accent3); }
+
+  /* MIGRATION PHASES */
+  .phase-list { display: flex; flex-direction: column; gap: 0; }
+  .phase-item {
+    display: flex;
+    gap: 1.25rem;
+    position: relative;
+    padding-bottom: 1.5rem;
+  }
+  .phase-item:last-child { padding-bottom: 0; }
+  .phase-left { display: flex; flex-direction: column; align-items: center; }
+  .phase-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .phase-line {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    margin-top: 4px;
+  }
+  .phase-item:last-child .phase-line { display: none; }
+  .phase-body { flex: 1; padding-top: 0.4rem; }
+  .phase-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem; margin-bottom: 0.4rem; }
+  .phase-desc { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+  .phase-duration {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--subtle);
+    margin-left: 0.5rem;
+  }
+
+  .p1 .phase-num { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .p2 .phase-num { background: rgba(124,58,237,0.15); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+  .p3 .phase-num { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+  .p4 .phase-num { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
+  .p5 .phase-num { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+  .p6 .phase-num { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+
+  /* API DEMO */
+  .api-controls { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  .api-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .api-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .api-btn.active { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.4); color: var(--accent); }
+  .api-btn.method-post { border-color: rgba(16,185,129,0.3); color: var(--accent3); }
+  .api-btn.method-post:hover, .api-btn.method-post.active { background: rgba(16,185,129,0.1); border-color: var(--accent3); }
+
+  .api-output {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: #8b949e;
+    min-height: 120px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    transition: all 0.3s;
+  }
+
+  .loading-dots::after {
+    content: '...';
+    animation: dots 1s infinite;
+  }
+  @keyframes dots {
+    0%, 100% { content: '.'; }
+    33% { content: '..'; }
+    66% { content: '...'; }
+  }
+
+  /* AI SECTION */
+  .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .ai-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .ai-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 80px; height: 80px;
+    background: radial-gradient(circle, rgba(0,212,255,0.06), transparent);
+    border-radius: 50%;
+  }
+  .ai-icon { font-size: 1.5rem; margin-bottom: 0.75rem; }
+  .ai-card h4 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.4rem; }
+  .ai-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+  /* COMPARISON TABLE */
+  .compare-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  .compare-table th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .compare-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table .before { color: var(--danger); }
+  .compare-table .after { color: var(--accent3); }
+  .compare-table .metric { font-family: 'DM Mono', monospace; color: var(--subtle); }
+
+  /* FOLDER TREE */
+  .tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.9;
+    color: #8b949e;
+  }
+  .tree .dir { color: var(--accent); }
+  .tree .file { color: #8b949e; }
+  .tree .file.ts { color: #a78bfa; }
+  .tree .file.js { color: var(--warn); }
+  .tree .file.json { color: var(--accent3); }
+  .tree .file.yml { color: #f472b6; }
+  .tree .file.docker { color: var(--accent); }
+  .tree .file.sql { color: var(--warn); }
+
+  /* SEPARATOR */
+  .section-sep { height: 1px; background: var(--border); margin: 2.5rem 0; }
+
+  /* BADGE INLINE */
+  .badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge-blue { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+  .badge-green { background: rgba(16,185,129,0.1); color: var(--accent3); border: 1px solid rgba(16,185,129,0.2); }
+
+  /* STRANGLER VISUAL */
+  .strangler-wrap {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 0;
+  }
+  .strangler-box {
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.8rem;
+  }
+  .legacy-box { background: rgba(239,68,68,0.08); border: 1px dashed rgba(239,68,68,0.3); color: var(--danger); }
+  .new-box { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); color: var(--accent3); }
+  .mid-box { text-align: center; }
+  .mid-box .arrow-txt { color: var(--accent); font-size: 1.5rem; }
+  .strangler-label { font-family: 'DM Mono', monospace; font-size: 0.7rem; margin-top: 0.4rem; color: var(--muted); }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Cloud<span>Shift</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPanel('overview')">Overview</button>
+    <button class="nav-tab" onclick="showPanel('analysis')">Analysis</button>
+    <button class="nav-tab" onclick="showPanel('architecture')">Architecture</button>
+    <button class="nav-tab" onclick="showPanel('migration')">Migration</button>
+    <button class="nav-tab" onclick="showPanel('demo')">Live Demo</button>
+  </div>
+  <div class="nav-badge">v1.0 Demo</div>
+</nav>
+
+<main>
+
+  <!-- ============ OVERVIEW ============ -->
+  <div id="overview" class="panel active">
+    <div class="hero">
+      <div class="hero-eyebrow">🚀 Cloud Migration Framework</div>
+      <h1>Converting Legacy .NET to<br><span class="highlight">Cloud-Native Architecture</span></h1>
+      <p>A structured, AI-accelerated migration from a 156,000 LOC VB.NET + C# monolith to a containerized, cloud-native solution — without breaking what already works.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value">156K</div>
+        <div class="stat-label">Source Lines</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">177K</div>
+        <div class="stat-label">Executable LOC</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">4</div>
+        <div class="stat-label">Languages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">6</div>
+        <div class="stat-label">Migration Phases</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">0%</div>
+        <div class="stat-label">Downtime Risk</div>
+      </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="section-title">🗺 Migration Roadmap</div>
+    <div class="section-sub">// Strangler pattern — incremental, reversible, low-risk</div>
+
+    <div class="phase-list">
+      <div class="phase-item p1">
+        <div class="phase-left"><div class="phase-num">1</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Codebase Analysis & Module Mapping <span class="phase-duration">Wk 1–2</span></div>
+          <div class="phase-desc">Parse and catalog all 156K lines. Identify business logic, data access, UI, and coupling points. Classify each module as Reuse / Refactor / Replace. AI tools (GitHub Copilot + Claude) automate dependency graph generation in hours, not weeks.</div>
+        </div>
+      </div>
+      <div class="phase-item p2">
+        <div class="phase-left"><div class="phase-num">2</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Cloud Architecture Design <span class="phase-duration">Wk 2–3</span></div>
+          <div class="phase-desc">Design the target: .NET Core Web API layer, modular service boundaries, PostgreSQL / Azure SQL, Dockerized containers. Lock decisions before writing a single line of migration code.</div>
+        </div>
+      </div>
+      <div class="phase-item p3">
+        <div class="phase-left"><div class="phase-num">3</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">API Layer + Auth Module <span class="phase-duration">Wk 3–5</span></div>
+          <div class="phase-desc">Build the new REST API shell (.NET Core / NestJS). Migrate the Authentication module first — highest value, lowest risk. Implement JWT, role-based access, and connect to existing DB.</div>
+        </div>
+      </div>
+      <div class="phase-item p4">
+        <div class="phase-left"><div class="phase-num">4</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Incremental Module Migration <span class="phase-duration">Wk 5–12</span></div>
+          <div class="phase-desc">Strangle the monolith module-by-module: Reporting → Records → Core Business Logic → UI endpoints. Each module is wrapped, tested, and traffic shifted before decommissioning legacy code.</div>
+        </div>
+      </div>
+      <div class="phase-item p5">
+        <div class="phase-left"><div class="phase-num">5</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">Observability & QA <span class="phase-duration">Wk 10–13</span></div>
+          <div class="phase-desc">Integrate centralized logging (Serilog + Seq), error tracking (Sentry), and API monitoring. Run parallel testing: legacy output vs. new service output for all critical paths.</div>
+        </div>
+      </div>
+      <div class="phase-item p6">
+        <div class="phase-left"><div class="phase-num">6</div><div class="phase-line"></div></div>
+        <div class="phase-body">
+          <div class="phase-title">CI/CD + Cloud Deployment <span class="phase-duration">Wk 12–14</span></div>
+          <div class="phase-desc">GitHub Actions pipeline: build → test → Docker push → deploy. Target: AWS ECS or Azure App Services. Rollback strategy built-in at every step.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ANALYSIS ============ -->
+  <div id="analysis" class="panel">
+    <div class="section-title">🔍 Codebase Analysis</div>
+    <div class="section-sub">// Automated breakdown of your 156K LOC system</div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="card">
+        <div class="card-title">📊 Language Distribution</div>
+        <div class="lang-bar-wrap">
+          <div class="lang-item">
+            <div class="lang-meta"><span class="lang-name">Visual Basic .NET</span><span class="lang-pct">50% — 78,000 LOC</span></div>
+            <div class="lang-track"><div class="lang-fill" data-w="50" style="background:linear-gradient(90deg,#a78bfa,#7c3aed);"></div></div>
+          </div>
+          <div class="lang-item">
+            <div class="lang-meta"><span class="lang-name">C#</span><span class="lang-pct">37.5% — 58,500 LOC</span></div>
+            <div class="lang-track"><div class="lang-fill" data-w="37.5" style="background:linear-gradient(90deg,#00d4ff,#0ea5e9);"></div></div>
+          </div>
+          <div class="lang-item">
+            <div class="lang-meta"><span class="lang-name">HTML</span><span class="lang-pct">8.9% — 13,900 LOC</span></div>
+            <div class="lang-track"><div class="lang-fill" data-w="8.9" style="background:linear-gradient(90deg,#f59e0b,#ef4444);"></div></div>
+          </div>
+          <div class="lang-item">
+            <div class="lang-meta"><span class="lang-name">Inno Setup</span><span class="lang-pct">3.2% — 5,000 LOC</span></div>
+            <div class="lang-track"><div class="lang-fill" data-w="3.2" style="background:linear-gradient(90deg,#10b981,#059669);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏗 Module Classification</div>
+        <div class="module-list">
+          <div class="module-item"><span class="module-name">Auth / Users</span><span class="module-tag tag-refactor">Refactor</span></div>
+          <div class="module-item"><span class="module-name">Business Logic Core</span><span class="module-tag tag-reuse">Reuse</span></div>
+          <div class="module-item"><span class="module-name">Database Access Layer</span><span class="module-tag tag-replace">Replace</span></div>
+          <div class="module-item"><span class="module-name">Reporting Engine</span><span class="module-tag tag-refactor">Refactor</span></div>
+          <div class="module-item"><span class="module-name">UI / HTML Layer</span><span class="module-tag tag-replace">Replace</span></div>
+          <div class="module-item"><span class="module-name">Inno Installer</span><span class="module-tag tag-replace">Replace</span></div>
+          <div class="module-item"><span class="module-name">Config / Settings</span><span class="module-tag tag-reuse">Reuse</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🤖 AI-Accelerated Code Analysis</div>
+      <p style="color:var(--muted);font-size:0.83rem;margin-bottom:1rem;line-height:1.7;">
+        Claude + GitHub Copilot can parse and classify the entire 156K LOC codebase in 1–2 days (vs. 2–3 weeks manually). Here's a sample of the automated analysis output:
+      </p>
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+          <span>analysis_output.json</span>
+        </div>
+        <div class="code-body"><span class="c-comment">// AI-generated module dependency map (excerpt)</span>
+{
+  <span class="c-str">"totalLOC"</span>: <span class="c-num">156000</span>,
+  <span class="c-str">"modules"</span>: [
+    {
+      <span class="c-str">"name"</span>: <span class="c-str">"AuthModule"</span>,
+      <span class="c-str">"lines"</span>: <span class="c-num">4200</span>,
+      <span class="c-str">"language"</span>: <span class="c-str">"VB.NET"</span>,
+      <span class="c-str">"dependencies"</span>: [<span class="c-str">"UserDB"</span>, <span class="c-str">"SessionManager"</span>],
+      <span class="c-str">"coupling"</span>: <span class="c-str">"medium"</span>,
+      <span class="c-str">"recommendation"</span>: <span class="c-str">"Refactor to .NET Core + JWT"</span>,
+      <span class="c-str">"migrationRisk"</span>: <span class="c-str">"LOW"</span>
+    },
+    {
+      <span class="c-str">"name"</span>: <span class="c-str">"DataAccessLayer"</span>,
+      <span class="c-str">"lines"</span>: <span class="c-num">18500</span>,
+      <span class="c-str">"language"</span>: <span class="c-str">"C#"</span>,
+      <span class="c-str">"dependencies"</span>: [<span class="c-str">"SqlConnection"</span>, <span class="c-str">"StoredProcs"</span>],
+      <span class="c-str">"coupling"</span>: <span class="c-str">"high"</span>,
+      <span class="c-str">"recommendation"</span>: <span class="c-str">"Replace with EF Core + Repository Pattern"</span>,
+      <span class="c-str">"migrationRisk"</span>: <span class="c-str">"MEDIUM"</span>
+    }
+  ],
+  <span class="c-str">"aiTimeEstimate"</span>: <span class="c-str">"analysis: 1.5 days (vs 3 weeks manual)"</span>
+}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ARCHITECTURE ============ -->
+  <div id="architecture" class="panel">
+    <div class="section-title">🏛 Target Cloud Architecture</div>
+    <div class="section-sub">// Clean, containerized, scalable — designed before migration starts</div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-title">📐 System Architecture</div>
+      <div class="arch-diagram">
+        <div class="arch-layer">
+          <span class="arch-label">// CLIENT</span>
+          <div class="arch-box arch-client">Web Browser</div>
+          <span class="arch-arrow">↔</span>
+          <div class="arch-box arch-client">Mobile App</div>
+          <span class="arch-arrow">↔</span>
+          <div class="arch-box arch-client">Desktop Client</div>
+        </div>
+        <div class="arch-divider"></div>
+        <div class="arch-layer">
+          <span class="arch-label">// API GATEWAY</span>
+          <div class="arch-box arch-api">API Gateway (NGINX / AWS ALB)</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box arch-api">Rate Limiting + Auth</div>
+        </div>
+        <div class="arch-divider"></div>
+        <div class="arch-layer">
+          <span class="arch-label">// SERVICES</span>
+          <div class="arch-box arch-svc">Auth Service (.NET Core)</div>
+          <span class="arch-arrow">|</span>
+          <div class="arch-box arch-svc">Records Service (.NET Core)</div>
+          <span class="arch-arrow">|</span>
+          <div class="arch-box arch-svc">Reporting Service (C#)</div>
+        </div>
+        <div class="arch-divider"></div>
+        <div class="arch-layer">
+          <span class="arch-label">// DATA</span>
+          <div class="arch-box arch-db">PostgreSQL (Primary)</div>
+          <span class="arch-arrow">|</span>
+          <div class="arch-box arch-db">Redis Cache</div>
+          <span class="arch-arrow">|</span>
+          <div class="arch-box arch-db">Blob Storage</div>
+        </div>
+        <div class="arch-divider"></div>
+        <div class="arch-layer">
+          <span class="arch-label">// INFRA</span>
+          <div class="arch-box arch-infra">Docker Containers</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box arch-infra">AWS ECS / Azure ACI</div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-box arch-infra">GitHub Actions CI/CD</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📁 Project Folder Structure</div>
+        <div class="tree">
+<span class="dir">cloud-migration/</span>
+├── <span class="dir">src/</span>
+│   ├── <span class="dir">AuthService/</span>
+│   │   ├── <span class="file ts">Controllers/AuthController.cs</span>
+│   │   ├── <span class="file ts">Services/AuthService.cs</span>
+│   │   ├── <span class="file ts">Repositories/UserRepo.cs</span>
+│   │   └── <span class="file json">appsettings.json</span>
+│   ├── <span class="dir">RecordsService/</span>
+│   │   ├── <span class="file ts">Controllers/RecordsController.cs</span>
+│   │   ├── <span class="file ts">Services/RecordsService.cs</span>
+│   │   └── <span class="file ts">Models/Record.cs</span>
+│   └── <span class="dir">Shared/</span>
+│       ├── <span class="file ts">Middleware/JwtMiddleware.cs</span>
+│       └── <span class="file ts">Models/ApiResponse.cs</span>
+├── <span class="dir">infra/</span>
+│   ├── <span class="file docker">Dockerfile.auth</span>
+│   ├── <span class="file docker">Dockerfile.records</span>
+│   └── <span class="file yml">docker-compose.yml</span>
+├── <span class="dir">.github/workflows/</span>
+│   └── <span class="file yml">deploy.yml</span>
+├── <span class="dir">db/</span>
+│   └── <span class="file sql">migrations/001_init.sql</span>
+└── <span class="file json">README.md</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚙️ Docker Compose Config</div>
+        <div class="code-block">
+          <div class="code-header">
+            <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+            <span>docker-compose.yml</span>
+          </div>
+          <div class="code-body"><span class="c-kw">version</span>: <span class="c-str">'3.9'</span>
+<span class="c-kw">services</span>:
+  <span class="c-fn">auth-service</span>:
+    <span class="c-kw">build</span>: ./infra/Dockerfile.auth
+    <span class="c-kw">ports</span>: [<span class="c-str">"5001:80"</span>]
+    <span class="c-kw">environment</span>:
+      - <span class="c-str">JWT_SECRET=${JWT_SECRET}</span>
+      - <span class="c-str">DB_CONN=${DB_CONN}</span>
+    <span class="c-kw">depends_on</span>: [<span class="c-fn">postgres</span>]
+
+  <span class="c-fn">records-service</span>:
+    <span class="c-kw">build</span>: ./infra/Dockerfile.records
+    <span class="c-kw">ports</span>: [<span class="c-str">"5002:80"</span>]
+    <span class="c-kw">depends_on</span>: [<span class="c-fn">postgres</span>, <span class="c-fn">redis</span>]
+
+  <span class="c-fn">postgres</span>:
+    <span class="c-kw">image</span>: <span class="c-str">postgres:15</span>
+    <span class="c-kw">volumes</span>: [<span class="c-str">pgdata:/var/lib/postgresql</span>]
+
+  <span class="c-fn">redis</span>:
+    <span class="c-kw">image</span>: <span class="c-str">redis:7-alpine</span>
+
+<span class="c-kw">volumes</span>:
+  <span class="c-fn">pgdata</span>:</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MIGRATION ============ -->
+  <div id="migration" class="panel">
+    <div class="section-title">🔄 Strangler Migration Strategy</div>
+    <div class="section-sub">// Wrap → Replace → Decommission — no big bang, no downtime</div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-title">🪴 Strangler Fig Pattern</div>
+      <div class="strangler-wrap">
+        <div class="strangler-box legacy-box">
+          <div style="font-size:1.5rem;margin-bottom:0.5rem;">🏚</div>
+          <div><strong>Legacy Monolith</strong></div>
+          <div class="strangler-label">VB.NET + C# app<br>Direct DB access<br>No API layer</div>
+        </div>
+        <div class="mid-box">
+          <div class="arch-arrow" style="font-size:2rem;">⟶</div>
+          <div style="font-size:0.7rem;color:var(--accent);font-family:'DM Mono',monospace;margin-top:0.3rem;">Gradual</div>
+        </div>
+        <div class="strangler-box new-box">
+          <div style="font-size:1.5rem;margin-bottom:0.5rem;">☁️</div>
+          <div><strong>Cloud Services</strong></div>
+          <div class="strangler-label">.NET Core APIs<br>Docker + PostgreSQL<br>CI/CD pipeline</div>
+        </div>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:1rem;line-height:1.7;">
+        The strangler pattern wraps the old system while new modules are built around it. Traffic is gradually shifted. At no point is the entire legacy system down. If a new module fails, traffic reverts instantly.
+      </p>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+          <span>AuthController.cs — New Service</span>
+        </div>
+        <div class="code-body"><span class="c-comment">// Clean .NET Core Auth Controller</span>
+[<span class="c-type">ApiController</span>]
+[<span class="c-type">Route</span>(<span class="c-str">"api/auth"</span>)]
+<span class="c-kw">public class</span> <span class="c-fn">AuthController</span> : ControllerBase
+{
+  <span class="c-kw">private readonly</span> <span class="c-type">IAuthService</span> _auth;
+
+  [<span class="c-type">HttpPost</span>(<span class="c-str">"login"</span>)]
+  <span class="c-kw">public async</span> Task&lt;<span class="c-type">IActionResult</span>&gt; Login(
+    [<span class="c-type">FromBody</span>] <span class="c-type">LoginDto</span> dto)
+  {
+    <span class="c-kw">var</span> result = <span class="c-kw">await</span> _auth.AuthenticateAsync(dto);
+    <span class="c-kw">if</span> (!result.Success)
+      <span class="c-kw">return</span> Unauthorized(result.Message);
+
+    <span class="c-kw">return</span> Ok(<span class="c-kw">new</span> {
+      token = result.JwtToken,
+      expires = result.ExpiresAt
+    });
+  }
+
+  [<span class="c-type">HttpGet</span>(<span class="c-str">"me"</span>)]
+  [<span class="c-type">Authorize</span>]
+  <span class="c-kw">public</span> IActionResult Profile()
+    => Ok(_auth.CurrentUser(User));
+}</div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <div class="code-dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+          <span>deploy.yml — GitHub Actions</span>
+        </div>
+        <div class="code-body"><span class="c-kw">name</span>: <span class="c-str">Deploy to Cloud</span>
+<span class="c-kw">on</span>:
+  <span class="c-fn">push</span>:
+    <span class="c-kw">branches</span>: [<span class="c-str">main</span>]
+
+<span class="c-kw">jobs</span>:
+  <span class="c-fn">build-deploy</span>:
+    <span class="c-kw">runs-on</span>: <span class="c-str">ubuntu-latest</span>
+    <span class="c-kw">steps</span>:
+      - <span class="c-kw">uses</span>: <span class="c-str">actions/checkout@v3</span>
+
+      - <span class="c-kw">name</span>: <span class="c-str">Run Tests</span>
+        <span class="c-kw">run</span>: <span class="c-str">dotnet test</span>
+
+      - <span class="c-kw">name</span>: <span class="c-str">Build Docker Image</span>
+        <span class="c-kw">run</span>: |
+          docker build -t auth-service .
+          docker push $ECR_REGISTRY/auth-service
+
+      - <span class="c-kw">name</span>: <span class="c-str">Deploy to ECS</span>
+        <span class="c-kw">run</span>: |
+          aws ecs update-service \
+            --cluster prod \
+            --service auth-svc \
+            <span class="c-ok">--force-new-deployment</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Before vs After Comparison</div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th class="metric">Metric</th>
+            <th>⛔ Legacy .NET Monolith</th>
+            <th>✅ Cloud-Native</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="metric">Deployment</td>
+            <td class="before">Manual installer (Inno Setup)<br>1–2 hrs per deploy</td>
+            <td class="after">CI/CD → 5 min automated deploy<br>Zero-downtime blue/green</td>
+          </tr>
+          <tr>
+            <td class="metric">Scaling</td>
+            <td class="before">Single server<br>Vertical only</td>
+            <td class="after">Auto-scale per service<br>Handle 10x load</td>
+          </tr>
+          <tr>
+            <td class="metric">Reliability</td>
+            <td class="before">Single point of failure<br>Full restart on crash</td>
+            <td class="after">Health checks + auto-restart<br>Isolated failure domains</td>
+          </tr>
+          <tr>
+            <td class="metric">Observability</td>
+            <td class="before">Log files on disk<br>Manual investigation</td>
+            <td class="after">Centralized Serilog + Seq<br>Dashboards + alerts</td>
+          </tr>
+          <tr>
+            <td class="metric">Tech Debt</td>
+            <td class="before">VB.NET & legacy C# patterns<br>Direct SQL calls</td>
+            <td class="after">.NET Core / modern C#<br>EF Core + Repository</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============ LIVE DEMO ============ -->
+  <div id="demo" class="panel">
+    <div class="section-title">⚡ Live API Demo</div>
+    <div class="section-sub">// Simulated cloud-native REST endpoints — Auth + Records module</div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="card-title">🔐 Auth Service — POST /api/auth/login</div>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Click to simulate JWT login against the migrated auth module:</p>
+      <div class="api-controls">
+        <button class="api-btn method-post active" onclick="runDemo('login')">POST /api/auth/login</button>
+        <button class="api-btn" onclick="runDemo('me')">GET /api/auth/me</button>
+        <button class="api-btn method-post" onclick="runDemo('records')">GET /api/records</button>
+        <button class="api-btn method-post" onclick="runDemo('create')">POST /api/records</button>
+      </div>
+      <div class="api-output" id="apiOutput">// Click an endpoint above to simulate the API response...</div>
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="section-title">🤖 How AI Accelerates This Migration</div>
+    <div class="section-sub">// Structured AI usage — not magic, not guesswork</div>
+
+    <div class="ai-grid">
+      <div class="ai-card">
+        <div class="ai-icon">🔍</div>
+        <h4>Code Analysis</h4>
+        <p>Claude maps 156K LOC in hours — identifying coupling, dead code, and migration order. What takes a human 3 weeks takes AI 1–2 days.</p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🔄</div>
+        <h4>VB.NET → C# Conversion</h4>
+        <p>GitHub Copilot + Claude translate VB.NET patterns to modern C# with 85–95% accuracy. Human review handles edge cases.</p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🧪</div>
+        <h4>Test Generation</h4>
+        <p>AI generates unit tests from existing method signatures — giving you coverage on migrated code with minimal manual effort.</p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">📝</div>
+        <h4>Documentation</h4>
+        <p>Every migrated module is auto-documented. API specs (OpenAPI / Swagger) generated directly from code attributes.</p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">🚨</div>
+        <h4>Risk Detection</h4>
+        <p>AI flags high-coupling modules, deprecated APIs, and security patterns in legacy code before migration begins.</p>
+      </div>
+      <div class="ai-card">
+        <div class="ai-icon">⚡</div>
+        <h4>Speed Multiplier</h4>
+        <p>Conservative estimate: AI tooling delivers 3–5× speed improvement on a project of this scale. Not a replacement — an accelerant.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const tabs = ['overview','analysis','architecture','migration','demo'];
+    document.querySelectorAll('.nav-tab')[tabs.indexOf(id)].classList.add('active');
+
+    // animate bars on analysis panel
+    if (id === 'analysis') {
+      setTimeout(() => {
+        document.querySelectorAll('.lang-fill').forEach(el => {
+          el.style.width = el.dataset.w + '%';
+        });
+      }, 100);
+    }
+  }
+
+  // Animate bars on first load if on overview
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.querySelectorAll('.lang-fill').forEach(el => {
+        el.style.width = el.dataset.w + '%';
+      });
+    }, 300);
+  });
+
+  const demoData = {
+    login: {
+      delay: 600,
+      out: `// POST /api/auth/login
+// Request Body:
+{
+  "email": "wayne@aquamonix.com.au",
+  "password": "••••••••"
+}
+
+// Response 200 OK — JWT Issued
+{
+  "success": true,
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIxMDAxIiwiZW1haWwiOiJ3YXluZUBhcXVhbW9uaXguY29tLmF1Iiwicm9sZSI6ImFkbWluIn0.xXy...",
+  "expiresAt": "2026-03-25T08:27:14Z",
+  "user": {
+    "id": "1001",
+    "email": "wayne@aquamonix.com.au",
+    "role": "admin"
+  }
+}
+
+✅ Auth module migrated from VB.NET → .NET Core JWT
+✅ Latency: 42ms (legacy avg: 380ms)`
+    },
+    me: {
+      delay: 350,
+      out: `// GET /api/auth/me
+// Header: Authorization: Bearer eyJhbGci...
+
+// Response 200 OK
+{
+  "userId": "1001",
+  "email": "wayne@aquamonix.com.au",
+  "role": "admin",
+  "lastLogin": "2026-03-24T08:15:00Z",
+  "permissions": ["records.read", "records.write", "reports.view"]
+}
+
+✅ JWT middleware validated in 8ms
+✅ User fetched from PostgreSQL (replaces legacy SQL Server direct call)`
+    },
+    records: {
+      delay: 500,
+      out: `// GET /api/records?page=1&limit=20
+// Header: Authorization: Bearer eyJhbGci...
+
+// Response 200 OK
+{
+  "total": 4821,
+  "page": 1,
+  "data": [
+    { "id": "REC-001", "name": "Flow Meter Unit 7A", "status": "active", "created": "2026-01-15" },
+    { "id": "REC-002", "name": "Pressure Sensor Grid B", "status": "maintenance", "created": "2026-02-01" },
+    { "id": "REC-003", "name": "Remote Station Alpha", "status": "active", "created": "2026-02-20" }
+  ]
+}
+
+✅ Records service migrated — C# EF Core + Repository Pattern
+✅ Redis cache hit on page 1 — 11ms response (legacy: 1,200ms full table scan)`
+    },
+    create: {
+      delay: 700,
+      out: `// POST /api/records
+// Body:
+{
+  "name": "Flow Meter Unit 12C",
+  "type": "flowmeter",
+  "location": "Sydney Site B"
+}
+
+// Response 201 Created
+{
+  "id": "REC-4822",
+  "name": "Flow Meter Unit 12C",
+  "type": "flowmeter",
+  "location": "Sydney Site B",
+  "status": "active",
+  "createdAt": "2026-03-24T08:27:14Z"
+}
+
+✅ Validation: passed
+✅ Written to PostgreSQL
+✅ Audit log entry created (Serilog)
+✅ Cache invalidated`
+    }
+  };
+
+  function runDemo(key) {
+    const out = document.getElementById('apiOutput');
+    document.querySelectorAll('.api-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    out.textContent = '';
+    out.classList.add('loading-dots');
+    out.textContent = '// Connecting to cloud service';
+
+    const d = demoData[key];
+    setTimeout(() => {
+      out.classList.remove('loading-dots');
+      out.textContent = d.out;
+    }, d.delay);
+  }
+</script>
+</body>
+</html>
